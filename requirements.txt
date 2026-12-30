@@ -1,0 +1,13 @@
+# Στάδιο 1: Σύνδεση με Gemini API & φόρτωση .env
+google-genai
+python-dotenv
+
+# Στάδιο 2: Έξυπνη ανάγνωση PDF (κείμενο, πίνακες σε Markdown, εξαγωγή εικόνων)
+pypdf
+pymupdf4llm
+
+# Στάδιο 3: Τοπική διανυσματική βάση δεδομένων (Vector Database)
+chromadb
+
+# Στάδιο 6: Οπτικό περιβάλλον (Web UI σε localhost)
+streamlit

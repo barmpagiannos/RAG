@@ -1,0 +1,44 @@
+# Εικονικά περιβάλλοντα & μεταβλητές περιβάλλοντος (API keys)
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+ENV/
+venv.bak/
+env.bak/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Τοπική βάση δεδομένων RAG & ενδιάμεσα παραγόμενα αρχεία
+chroma_db/
+extracted_images/
+chunks.json
+image_descriptions_cache.json
+
+# Αρχεία καταγραφής & προσωρινά αρχεία
+*.log
+*.tmp
+~$*
+
+# Αρχεία λειτουργικού & editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Ρητή διατήρηση εγγράφων Word (.docx)
+!*.docx

@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Project Documentation — Τοπική Βάση RAG με Python, ChromaDB &amp; Gemini API</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --inline-code-bg: #e2e8f0;
+      --inline-code-text: #0f172a;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+      --sidebar-w: 290px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #273449;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --accent-border: #1d4ed8;
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --inline-code-bg: #1e293b;
+      --inline-code-text: #93c5fd;
+      --success: #34d399;
+      --success-bg: #064e3b;
+      --warn: #fbbf24;
+      --warn-bg: #451a03;
+      --purple: #a78bfa;
+      --purple-bg: #2e1065;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .theme-btn {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s ease;
+    }
+    .theme-btn:hover { background: var(--accent-soft); }
+
+    .search-box {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 13.5px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .search-box:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .nav-group {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin: 14px 8px 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+      transition: all 0.15s ease;
+    }
+    .nav-link:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .nav-pill {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Main */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 36px 48px 80px;
+      max-width: 1140px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+      border: 1px solid var(--accent-border);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 32px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      font-size: 15.5px;
+      max-width: 780px;
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .badge.blue { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .badge.green { background: var(--success-bg); color: var(--success); border-color: transparent; }
+    .badge.purple { background: var(--purple-bg); color: var(--purple); border-color: transparent; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+
+    /* Sections & Cards */
+    section {
+      margin-bottom: 38px;
+      scroll-margin-top: 24px;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h3 {
+      font-size: 16px;
+      margin: 20px 0 8px;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+    .meta-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .meta-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .meta-val {
+      font-size: 13.5px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Code */
+    code {
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 13px;
+      background: var(--inline-code-bg);
+      color: var(--inline-code-text);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .code-wrap {
+      position: relative;
+      margin: 10px 0 14px;
+    }
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 16px;
+      border-radius: 0 10px 10px 0;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-bg);
+    }
+    .callout.green {
+      border-left-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    /* Diagram */
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+    }
+
+    ul { padding-left: 20px; margin: 8px 0 12px; }
+    li { margin-bottom: 6px; }
+
+    .hidden-by-search { display: none !important; }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        position: static;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .layout { flex-direction: column; }
+      .main { margin-left: 0; padding: 22px 18px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div>
+          <span class="brand-title">📚 RAG Docs</span>
+          <span class="brand-sub">Python • ChromaDB • Gemini API</span>
+        </div>
+        <button class="theme-btn" id="themeToggle" title="Εναλλαγή θέματος">🌙</button>
+      </div>
+
+      <input
+        type="search"
+        id="docSearch"
+        class="search-box"
+        placeholder="Αναζήτηση αρχείου, συνάρτησης..."
+        aria-label="Αναζήτηση στην τεκμηρίωση"
+      />
+
+      <div class="nav-group">Επισκόπηση</div>
+      <a class="nav-link" href="#overview">Αρχιτεκτονική &amp; Ροή</a>
+      <a class="nav-link" href="#structure">Δομή Φακέλου</a>
+      <a class="nav-link" href="#setup">Εγκατάσταση &amp; Εκκίνηση</a>
+
+      <div class="nav-group">Εκπαιδευτικά Στάδια (CLI)</div>
+      <a class="nav-link" href="#s01"><code>01_test_gemini.py</code> <span class="nav-pill">Στάδιο 1</span></a>
+      <a class="nav-link" href="#s02"><code>02_chunk_pdf.py</code> <span class="nav-pill">Στάδιο 2</span></a>
+      <a class="nav-link" href="#s03"><code>03_build_db.py</code> <span class="nav-pill">Στάδιο 3</span></a>
+      <a class="nav-link" href="#s04"><code>04_retrieve.py</code> <span class="nav-pill">Στάδιο 4</span></a>
+      <a class="nav-link" href="#s05"><code>05_rag_chat.py</code> <span class="nav-pill">Στάδιο 5</span></a>
+
+      <div class="nav-group">Εφαρμογή &amp; Web UI</div>
+      <a class="nav-link" href="#engine"><code>rag_engine.py</code> <span class="nav-pill">Backend</span></a>
+      <a class="nav-link" href="#s06"><code>06_rag_app.py</code> <span class="nav-pill">Web UI</span></a>
+
+      <div class="nav-group">Αναφορά</div>
+      <a class="nav-link" href="#config-files">Ρυθμίσεις &amp; Εξαρτήσεις</a>
+      <a class="nav-link" href="#troubleshooting">Αντιμετώπιση Προβλημάτων</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <div class="hero">
+        <h1>Τεκμηρίωση Έργου: Τοπική Βάση Semantic RAG</h1>
+        <p>
+          Πλήρης τεχνικός οδηγός για όλα τα προγράμματα Python στον φάκελο <code>RAG</code>.
+          Το σύστημα συνδυάζει <strong>τοπική επεξεργασία PDF &amp; ChromaDB</strong> στον υπολογιστή σου
+          με <strong>Cloud Embeddings &amp; LLMs του Gemini API</strong>, υποστηρίζοντας πίνακες Markdown,
+          πολυγλωσσική αναζήτηση, ανθεκτικότητα σε σφάλματα 503/429 και οπτικό περιβάλλον Streamlit.
+        </p>
+        <div class="hero-badges">
+          <span class="badge blue">Python 3.12</span>
+          <span class="badge green">ChromaDB (Cosine)</span>
+          <span class="badge purple">google-genai SDK</span>
+          <span class="badge blue">PyMuPDF4LLM</span>
+          <span class="badge green">Streamlit Localhost UI</span>
+          <span class="badge">Offline HTML Docs</span>
+        </div>
+      </div>
+
+      <!-- OVERVIEW -->
+      <section id="overview">
+        <h2>1. Αρχιτεκτονική &amp; Ροή Δεδομένων</h2>
+        <div class="diagram-box">
+          <svg viewBox="0 0 980 210" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Διάγραμμα αρχιτεκτονικής RAG">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+              </marker>
+            </defs>
+            <!-- Indexing row -->
+            <rect x="10" y="20" width="150" height="68" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="85" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">documents/*.pdf</text>
+            <text x="85" y="67" text-anchor="middle" font-size="11" fill="#334155">Πίνακες &amp; Εικόνες</text>
+
+            <line x1="160" y1="54" x2="195" y2="54" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <rect x="198" y="20" width="175" height="68" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="285" y="46" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">02_chunk_pdf.py</text>
+            <text x="285" y="65" text-anchor="middle" font-size="11" fill="#334155">PyMuPDF4LLM → chunks.json</text>
+
+            <line x1="373" y1="54" x2="408" y2="54" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <rect x="411" y="20" width="175" height="68" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+            <text x="498" y="46" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">03_build_db.py</text>
+            <text x="498" y="65" text-anchor="middle" font-size="11" fill="#334155">gemini-embedding-001 (3072d)</text>
+
+            <line x1="586" y1="54" x2="621" y2="54" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <rect x="624" y="20" width="160" height="68" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+            <text x="704" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">chroma_db/</text>
+            <text x="704" y="65" text-anchor="middle" font-size="11" fill="#334155">Vector DB (Cosine)</text>
+
+            <!-- Vertical link down -->
+            <line x1="704" y1="88" x2="704" y2="122" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <!-- Query row -->
+            <rect x="624" y="125" width="160" height="68" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+            <text x="704" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">04_retrieve.py</text>
+            <text x="704" y="170" text-anchor="middle" font-size="11" fill="#334155">Top-K + Threshold</text>
+
+            <line x1="624" y1="159" x2="588" y2="159" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <rect x="380" y="125" width="205" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="482" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">05_rag_chat.py / 06_rag_app.py</text>
+            <text x="482" y="170" text-anchor="middle" font-size="11" fill="#334155">Gemini + Fallback + Πηγές</text>
+
+            <line x1="380" y1="159" x2="344" y2="159" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <rect x="198" y="125" width="143" height="68" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+            <text x="269" y="151" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">rag_engine.py</text>
+            <text x="269" y="170" text-anchor="middle" font-size="11" fill="#334155">Κοινό Backend</text>
+
+            <!-- User box -->
+            <rect x="815" y="70" width="155" height="72" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+            <text x="892" y="99" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">Χρήστης</text>
+            <text x="892" y="120" text-anchor="middle" font-size="11" fill="#94a3b8">Terminal ή localhost:8501</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Διαχωρισμός Εκπαιδευτικών Scripts vs Εφαρμογής:</strong>
+          Τα αρχεία <code>01</code> έως <code>05</code> αποτελούν αυτόνομα βήματα μάθησης που τρέχουν από το τερματικό.
+          Τα <code>rag_engine.py</code> (Backend) και <code>06_rag_app.py</code> (Streamlit Frontend) ενοποιούν όλη τη λειτουργικότητα
+          σε μια ολοκληρωμένη τοπική web εφαρμογή με δυναμικό συγχρονισμό PDFs.
+        </div>
+      </section>
+
+      <!-- STRUCTURE -->
+      <section id="structure">
+        <h2>2. Δομή Φακέλου <code>RAG/</code></h2>
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Αρχείο / Φάκελος</th>
+                <th>Ρόλος</th>
+                <th>Στο Git;</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>01_test_gemini.py</code></td><td>Στάδιο 1 — Έλεγχος <code>.env</code> και σύνδεσης με Gemini API.</td><td>Ναι</td></tr>
+              <tr><td><code>02_chunk_pdf.py</code></td><td>Στάδιο 2 — Ανάγνωση PDF σε Markdown, ακέραιοι πίνακες, εξαγωγή &amp; προαιρετική περιγραφή εικόνων.</td><td>Ναι</td></tr>
+              <tr><td><code>03_build_db.py</code></td><td>Στάδιο 3 — Υπολογισμός batch embeddings και αποθήκευση στη <code>chroma_db/</code> με checkpointing.</td><td>Ναι</td></tr>
+              <tr><td><code>04_retrieve.py</code></td><td>Στάδιο 4 — Έλεγχος σημασιολογικής αναζήτησης (Cosine Similarity) πριν από το LLM.</td><td>Ναι</td></tr>
+              <tr><td><code>05_rag_chat.py</code></td><td>Στάδιο 5 — Πλήρες διαδραστικό RAG chat στο τερματικό με μνήμη, threshold &amp; model fallback.</td><td>Ναι</td></tr>
+              <tr><td><code>rag_engine.py</code></td><td>Κοινό Backend module με όλη την επαναχρησιμοποιήσιμη λογική RAG &amp; Incremental Sync.</td><td>Ναι</td></tr>
+              <tr><td><code>06_rag_app.py</code></td><td>Στάδιο 6 — Οπτικό περιβάλλον Streamlit (<code>http://localhost:8501</code>).</td><td>Ναι</td></tr>
+              <tr><td><code>requirements.txt</code></td><td>Όλες οι εξαρτήσεις Python του project.</td><td>Ναι</td></tr>
+              <tr><td><code>.gitignore</code></td><td>Αποκλείει μυστικά (<code>.env</code>), <code>.venv/</code>, <code>chroma_db/</code> και ενδιάμεσα αρχεία.</td><td>Ναι</td></tr>
+              <tr><td><code>RAG.docx</code></td><td>Συνοδευτικό έγγραφο θεωρίας (11 κεφάλαια, Bookman Old Style).</td><td>Ναι</td></tr>
+              <tr><td><code>docs.html</code></td><td>Αυτή η αυτόνομη σελίδα τεκμηρίωσης (ανοίγει απευθείας στον browser).</td><td>Ναι</td></tr>
+              <tr><td><code>.env</code></td><td>Περιέχει το προσωπικό <code>GEMINI_API_KEY</code>. <strong>Ποτέ σε Git!</strong></td><td>Όχι</td></tr>
+              <tr><td><code>documents/</code></td><td>Φάκελος με τα αρχεία PDF προς ευρετηρίαση.</td><td>Τοπικά</td></tr>
+              <tr><td><code>chroma_db/</code></td><td>Μόνιμη τοπική διανυσματική βάση δεδομένων ChromaDB.</td><td>Όχι</td></tr>
+              <tr><td><code>chunks.json</code> &amp; <code>extracted_images/</code></td><td>Ενδιάμεσα αποτελέσματα του <code>02_chunk_pdf.py</code>.</td><td>Όχι</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SETUP -->
+      <section id="setup">
+        <h2>3. Εγκατάσταση &amp; Γρήγορη Εκκίνηση (VS Code PowerShell)</h2>
+        <div class="card">
+          <h3>Βήμα 1 — Ενεργοποίηση εικονικού περιβάλλοντος</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code>.\.venv\Scripts\Activate.ps1</code></pre>
+          </div>
+
+          <h3>Βήμα 2 — Εγκατάσταση εξαρτήσεων</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code>pip install -r requirements.txt</code></pre>
+          </div>
+
+          <h3>Βήμα 3 — Αρχείο <code>.env</code></h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code>GEMINI_API_KEY=το_δικό_σου_api_key_εδώ</code></pre>
+          </div>
+
+          <h3>Βήμα 4 — Εκκίνηση της Web Εφαρμογής (Συνιστώμενο)</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code>streamlit run 06_rag_app.py</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 1 -->
+      <section id="s01" data-search="01_test_gemini.py gemini api env load_dotenv main test">
+        <h2><code>01_test_gemini.py</code> <span class="badge blue">Στάδιο 1 • CLI</span></h2>
+        <div class="card">
+          <p>
+            Ελάχιστο πρόγραμμα επαλήθευσης (smoke test) που επιβεβαιώνει ότι το αρχείο <code>.env</code> διαβάζεται σωστά,
+            το <code>GEMINI_API_KEY</code> είναι έγκυρο και το επίσημο SDK <code>google-genai</code> επικοινωνεί με το Gemini API.
+          </p>
+          <div class="meta-grid">
+            <div class="meta-item"><div class="meta-label">Είσοδος</div><div class="meta-val"><code>.env</code> (<code>GEMINI_API_KEY</code>)</div></div>
+            <div class="meta-item"><div class="meta-label">Έξοδος</div><div class="meta-val">Απάντηση δοκιμής στο τερματικό</div></div>
+            <div class="meta-item"><div class="meta-label">Βιβλιοθήκες</div><div class="meta-val"><code>google-genai</code>, <code>python-dotenv</code></div></div>
+            <div class="meta-item"><div class="meta-label">Εκτέλεση</div><div class="meta-val"><code>python 01_test_gemini.py</code></div></div>
+          </div>
+
+          <h3>Κύρια Συνάρτηση</h3>
+          <ul>
+            <li><code>main()</code> — Καλεί <code>load_dotenv()</code>, ελέγχει αν υπάρχει το <code>GEMINI_API_KEY</code>, δημιουργεί <code>genai.Client(api_key=api_key)</code> και εκτελεί μία απλή κλήση <code>client.models.generate_content(...)</code>.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- STAGE 2 -->
+      <section id="s02" data-search="02_chunk_pdf.py pymupdf4llm chunking markdown tables images describe-images cache retry">
+        <h2><code>02_chunk_pdf.py</code> <span class="badge blue">Στάδιο 2 • CLI</span></h2>
+        <div class="card">
+          <p>
+            Εκτελεί <strong>έξυπνη δομική ανάγνωση και τεμαχισμό (Structure-Aware Chunking)</strong> όλων των PDFs στον φάκελο
+            <code>documents/</code>. Διατηρεί καθαρό Markdown, αφαιρεί επαναλαμβανόμενες κεφαλίδες/υποσέλιδα, κρατάει
+            <strong>ακέραιους τους πίνακες Markdown</strong> (ή τους σπάει επαναλαμβάνοντας τις κεφαλίδες στηλών αν είναι τεράστιοι),
+            και ξεχωρίζει τα πραγματικά διαγράμματα/εικόνες (<code>class == 'picture'</code>) από τους μαθηματικούς τύπους (<code>formula</code>).
+          </p>
+
+          <div class="meta-grid">
+            <div class="meta-item"><div class="meta-label">Είσοδος</div><div class="meta-val"><code>documents/*.pdf</code></div></div>
+            <div class="meta-item"><div class="meta-label">Έξοδος</div><div class="meta-val"><code>chunks.json</code>, <code>extracted_images/</code></div></div>
+            <div class="meta-item"><div class="meta-label">Παράμετροι</div><div class="meta-val"><code>CHUNK_SIZE=1000</code>, <code>OVERLAP=150</code></div></div>
+            <div class="meta-item"><div class="meta-label">Vision Model</div><div class="meta-val"><code>gemini-4-hydrogen</code> (με <code>--describe-images</code>)</div></div>
+          </div>
+
+          <h3>Εντολές Εκτέλεσης</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code># 100% τοπικά &amp; δωρεάν (κείμενο + πίνακες Markdown + εξαγωγή εικόνων)
+python 02_chunk_pdf.py
+
+# Multimodal RAG: περιγραφή εξαγόμενων εικόνων με Gemini + τοπική cache
+python 02_chunk_pdf.py --describe-images</code></pre>
+          </div>
+
+          <h3>Αναλυτικές Συναρτήσεις</h3>
+          <table>
+            <thead><tr><th>Συνάρτηση</th><th>Περιγραφή</th></tr></thead>
+            <tbody>
+              <tr><td><code>clean_markdown(text)</code></td><td>Αφαιρεί markdown image links, HTML comments OCR και υπερβολικές κενές γραμμές.</td></tr>
+              <tr><td><code>split_into_semantic_blocks(md_text)</code></td><td>Χωρίζει τη σελίδα σε λογικά blocks: <code>heading</code>, <code>table</code> (γραμμές <code>|...|</code>) και <code>paragraph</code>.</td></tr>
+              <tr><td><code>split_large_table(table_text, max_chars)</code></td><td>Σπάει υπερμεγέθεις πίνακες ανά γραμμές επαναλαμβάνοντας πάντα τις 2 γραμμές κεφαλίδας.</td></tr>
+              <tr><td><code>build_chunks_from_blocks(...)</code></td><td>Συνθέτει chunks ~1000 χαρακτήρων με 150 χαρακτήρες overlap, διατηρώντας τρέχουσα ενότητα (<code>section</code>) και ακέραιους πίνακες.</td></tr>
+              <tr><td><code>extract_picture_files_for_page(...)</code></td><td>Εντοπίζει μόνο τα PNG που αντιστοιχούν σε <code>picture</code> boxes (αγνοώντας inline formulas).</td></tr>
+              <tr><td><code>call_gemini_with_retry(...)</code></td><td>Εκτελεί κλήσεις API με exponential backoff + jitter σε προσωρινά σφάλματα <code>429/500/503/504</code>.</td></tr>
+              <tr><td><code>describe_images_with_gemini(...)</code></td><td>Στέλνει εικόνες στο Gemini και αποθηκεύει κάθε περιγραφή αμέσως στο <code>image_descriptions_cache.json</code> (checkpointing).</td></tr>
+              <tr><td><code>process_pdfs(describe_images)</code></td><td>Ενορχηστρώνει τη διαδικασία, αποδίδει IDs <code>chunk_0001</code>..., γράφει το <code>chunks.json</code> και τυπώνει στατιστικά &amp; δείγματα.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- STAGE 3 -->
+      <section id="s03" data-search="03_build_db.py chromadb embeddings gemini-embedding-001 batch checkpointing upsert">
+        <h2><code>03_build_db.py</code> <span class="badge blue">Στάδιο 3 • CLI</span></h2>
+        <div class="card">
+          <p>
+            Διαβάζει το <code>chunks.json</code>, μετατρέπει τα chunks σε διανύσματα <strong>3.072 διαστάσεων</strong>
+            μέσω <code>gemini-embedding-001</code> σε πακέτα (batches), και τα αποθηκεύει μόνιμα στην τοπική διανυσματική βάση
+            <code>ChromaDB</code> (<code>chroma_db/</code>) με μετρική <strong>Cosine Similarity</strong>.
+          </p>
+
+          <div class="meta-grid">
+            <div class="meta-item"><div class="meta-label">Είσοδος</div><div class="meta-val"><code>chunks.json</code>, <code>.env</code></div></div>
+            <div class="meta-item"><div class="meta-label">Έξοδος</div><div class="meta-val"><code>chroma_db/</code> (συλλογή <code>rag_documents</code>)</div></div>
+            <div class="meta-item"><div class="meta-label">Embeddings</div><div class="meta-val"><code>gemini-embedding-001</code> (<code>RETRIEVAL_DOCUMENT</code>)</div></div>
+            <div class="meta-item"><div class="meta-label">Batch / Retry</div><div class="meta-val"><code>BATCH_SIZE=20</code>, Exponential Backoff</div></div>
+          </div>
+
+          <h3>Εντολή Εκτέλεσης</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code>python 03_build_db.py</code></pre>
+          </div>
+
+          <h3>Αναλυτικές Συναρτήσεις</h3>
+          <table>
+            <thead><tr><th>Συνάρτηση</th><th>Περιγραφή</th></tr></thead>
+            <tbody>
+              <tr><td><code>sanitize_metadata(meta)</code></td><td>Διασφαλίζει ότι όλες οι τιμές metadata είναι συμβατές με ChromaDB (<code>str</code>, <code>int</code>, <code>float</code>, <code>bool</code>).</td></tr>
+              <tr><td><code>embed_batch_with_retry(client, texts)</code></td><td>Ζητά embeddings για ένα πακέτο 20 κειμένων με <code>task_type="RETRIEVAL_DOCUMENT"</code> και αυτόματο retry σε 429/503.</td></tr>
+              <tr><td><code>main()</code></td><td>Ελέγχει ποια IDs υπάρχουν ήδη στη βάση (checkpointing), στέλνει μόνο τα νέα πακέτα, καλεί <code>collection.upsert(...)</code> και εμφανίζει σύνοψη + δείγμα διανύσματος.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- STAGE 4 -->
+      <section id="s04" data-search="04_retrieve.py retrieval cosine similarity RETRIEVAL_QUERY top-k search">
+        <h2><code>04_retrieve.py</code> <span class="badge blue">Στάδιο 4 • CLI</span></h2>
+        <div class="card">
+          <p>
+            Επιτρέπει τον ανεξάρτητο έλεγχο της <strong>σημασιολογικής αναζήτησης (Retrieval)</strong> πάνω στη
+            <code>ChromaDB</code> <em>πριν</em> εμπλακεί το LLM. Μετατρέπει την ερώτηση με <code>task_type="RETRIEVAL_QUERY"</code>
+            (ασύμμετρη αναζήτηση) και τυπώνει τα <code>Top-K</code> πιο σχετικά αποσπάσματα με ποσοστό ομοιότητας συνημιτόνου
+            (<code>1 - cosine_distance</code>) και metadata πηγής.
+          </p>
+
+          <div class="meta-grid">
+            <div class="meta-item"><div class="meta-label">Είσοδος</div><div class="meta-val"><code>chroma_db/</code> + ερώτηση χρήστη</div></div>
+            <div class="meta-item"><div class="meta-label">Task Type</div><div class="meta-val"><code>RETRIEVAL_QUERY</code></div></div>
+            <div class="meta-item"><div class="meta-label">CLI Ορίσματα</div><div class="meta-val"><code>[query]</code>, <code>--top-k</code> (default 4)</div></div>
+            <div class="meta-item"><div class="meta-label">Υποστήριξη</div><div class="meta-val">Ελληνικά &amp; Αγγλικά (Cross-lingual)</div></div>
+          </div>
+
+          <h3>Εντολές Εκτέλεσης</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code># Διαδραστική λειτουργία
+python 04_retrieve.py
+
+# Άμεση αναζήτηση μίας ερώτησης με Top-3
+python 04_retrieve.py "Πώς λειτουργεί το gradient descent;" --top-k 3</code></pre>
+          </div>
+
+          <h3>Αναλυτικές Συναρτήσεις</h3>
+          <ul>
+            <li><code>embed_query_with_retry(client, query)</code> — Κωδικοποιεί την ερώτηση σε διάνυσμα 3.072 διαστάσεων με <code>RETRIEVAL_QUERY</code> και retry.</li>
+            <li><code>search_collection(genai_client, collection, query, top_k)</code> — Εκτελεί <code>collection.query(...)</code>, υπολογίζει <code>similarity = 1.0 - dist</code> και εμφανίζει αναλυτικά κάθε απόσπασμα.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- STAGE 5 -->
+      <section id="s05" data-search="05_rag_chat.py chat generation grounding fallback threshold history system_instruction">
+        <h2><code>05_rag_chat.py</code> <span class="badge blue">Στάδιο 5 • CLI</span></h2>
+        <div class="card">
+          <p>
+            Ολοκληρωμένη διαδραστική εφαρμογή συνομιλίας RAG στο τερματικό. Συνδυάζει σημασιολογική ανάκτηση με
+            <strong>κατώφλι ομοιότητας (threshold)</strong>, αυστηρή γείωση (<code>SYSTEM_INSTRUCTION</code> κατά των hallucinations),
+            μνήμη συνομιλίας για follow-up ερωτήσεις, αναφορά πηγών και <strong>αυτόματο Model Fallback</strong> σε περίπτωση 503.
+          </p>
+
+          <div class="meta-grid">
+            <div class="meta-item"><div class="meta-label">Κύριο Μοντέλο</div><div class="meta-val"><code>gemini-4-hydrogen</code></div></div>
+            <div class="meta-item"><div class="meta-label">Fallback Chain</div><div class="meta-val"><code>gemini-3.5-flash-lite</code> → <code>3.1-flash-lite</code></div></div>
+            <div class="meta-item"><div class="meta-label">Threshold / Top-K</div><div class="meta-val"><code>0.45</code> / <code>4</code> (ρυθμιζόμενα)</div></div>
+            <div class="meta-item"><div class="meta-label">Ιστορικό</div><div class="meta-val">Τελευταίοι <code>4</code> γύροι (<code>clear</code> / <code>exit</code>)</div></div>
+          </div>
+
+          <h3>Εντολές Εκτέλεσης</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code># Κανονική εκκίνηση
+python 05_rag_chat.py
+
+# Άμεση επιλογή γρήγορου μοντέλου + εμφάνιση αποσπασμάτων context
+python 05_rag_chat.py --model gemini-3.5-flash-lite --show-context --top-k 5 --threshold 0.45</code></pre>
+          </div>
+
+          <h3>Αναλυτικές Συναρτήσεις</h3>
+          <table>
+            <thead><tr><th>Συνάρτηση</th><th>Περιγραφή</th></tr></thead>
+            <tbody>
+              <tr><td><code>call_with_retry(...)</code></td><td>Exponential backoff + jitter για προσωρινά σφάλματα API (429/500/503/504).</td></tr>
+              <tr><td><code>retrieve_chunks(...)</code></td><td>Ανακτά <code>Top-K</code> αποσπάσματα και κρατάει όσα ικανοποιούν <code>similarity &gt;= min_similarity</code>.</td></tr>
+              <tr><td><code>build_augmented_prompt(...)</code></td><td>Συνθέτει ενιαίο prompt με πρόσφατο ιστορικό, αποσπάσματα (με metadata) και ερώτηση.</td></tr>
+              <tr><td><code>generate_answer(...)</code></td><td>Καλεί το κύριο μοντέλο (<code>temperature=0.2</code>) και αν αποτύχει με 404/429/503 μεταβαίνει αυτόματα στο επόμενο fallback μοντέλο.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- RAG ENGINE -->
+      <section id="engine" data-search="rag_engine.py backend sync_database chunk_pdf_file ask_rag get_indexed_sources incremental">
+        <h2><code>rag_engine.py</code> <span class="badge purple">Backend Module</span></h2>
+        <div class="card">
+          <p>
+            Το επαναχρησιμοποιήσιμο «μυαλό» (Backend) του συστήματος, σχεδιασμένο βάσει της αρχής
+            <strong>Separation of Concerns</strong>: δεν περιέχει καθόλου κώδικα UI ή <code>input()</code>,
+            ώστε να μπορεί να καλείται από το Streamlit (<code>06_rag_app.py</code>) ή οποιοδήποτε μελλοντικό frontend
+            (π.χ. FastAPI, bot, desktop app).
+          </p>
+
+          <div class="callout green">
+            <strong>Incremental Sync (Δυναμικός Συγχρονισμός):</strong>
+            Κάθε PDF λαμβάνει ντετερμινιστικά IDs της μορφής <code>όνομα.pdf::c0001</code>. Όταν αφαιρείς ένα PDF,
+            η <code>sync_database()</code> διαγράφει από τη <code>ChromaDB</code> <em>μόνο</em> τα chunks εκείνου του αρχείου
+            (<code>where={"source": name}</code>), ενώ όταν προσθέτεις νέο PDF υπολογίζει embeddings μόνο για το νέο αρχείο.
+          </div>
+
+          <h3>Δημόσιο API Συναρτήσεων</h3>
+          <table>
+            <thead><tr><th>Συνάρτηση</th><th>Τι επιστρέφει / Κάνει</th></tr></thead>
+            <tbody>
+              <tr><td><code>get_genai_client()</code></td><td>Φορτώνει <code>.env</code> και επιστρέφει <code>genai.Client</code>.</td></tr>
+              <tr><td><code>get_collection()</code></td><td>Ανοίγει/δημιουργεί τη συλλογή <code>rag_documents</code> στη <code>chroma_db/</code> (Cosine).</td></tr>
+              <tr><td><code>get_indexed_sources(collection?)</code></td><td>Επιστρέφει <code>dict[str, int]</code> με <code>{όνομα_pdf: πλήθος_chunks}</code> για όσα PDFs βρίσκονται στη βάση.</td></tr>
+              <tr><td><code>call_with_retry(func, ...)</code></td><td>Γενικός wrapper ανθεκτικότητας με exponential backoff + jitter.</td></tr>
+              <tr><td><code>chunk_pdf_file(pdf_path)</code></td><td>Εξάγει Markdown + ακέραιους πίνακες από ένα PDF και επιστρέφει chunks με μοναδικά IDs ανά αρχείο.</td></tr>
+              <tr><td><code>sync_database(selected_pdf_paths, force_rebuild=False, progress_callback=None)</code></td><td>Συγχρονίζει τη <code>ChromaDB</code> με τα επιλεγμένα PDFs, ενημερώνοντας προαιρετικά progress bar. Επιστρέφει <code>added</code>, <code>removed</code>, <code>kept</code>, <code>total_chunks</code>, <code>sources</code>.</td></tr>
+              <tr><td><code>retrieve_chunks(query, top_k, min_similarity, source_filter?)</code></td><td>Ανακτά σχετικά chunks, με προαιρετικό φιλτράρισμα σε συγκεκριμένα PDFs (<code>where={"source": {"$in": ...}}</code>).</td></tr>
+              <tr><td><code>build_augmented_prompt(query, chunks, history?)</code></td><td>Κατασκευάζει το επαυξημένο prompt με ιστορικό και πηγές.</td></tr>
+              <tr><td><code>ask_rag(query, history?, top_k, min_similarity, primary_model, source_filter?)</code></td><td>Εκτελεί όλο το pipeline RAG με model fallback και επιστρέφει <code>{"answer", "model_used", "sources"}</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- STAGE 6 -->
+      <section id="s06" data-search="06_rag_app.py streamlit web ui localhost sidebar uploader chat">
+        <h2><code>06_rag_app.py</code> <span class="badge green">Στάδιο 6 • Streamlit Web UI</span></h2>
+        <div class="card">
+          <p>
+            Πλήρης τοπική web εφαρμογή σε <strong>Streamlit</strong> που τρέχει στο <code>http://localhost:8501</code>
+            και καλεί το <code>rag_engine.py</code>. Προσφέρει μοντέρνο περιβάλλον συνομιλίας με απόδοση Markdown,
+            πινάκων, κώδικα και LaTeX, καθώς και πλήρη οπτική διαχείριση των PDFs σου.
+          </p>
+
+          <div class="meta-grid">
+            <div class="meta-item"><div class="meta-label">Διεύθυνση</div><div class="meta-val"><code>http://localhost:8501</code> (100% τοπικά)</div></div>
+            <div class="meta-item"><div class="meta-label">Backend</div><div class="meta-val"><code>rag_engine.py</code></div></div>
+            <div class="meta-item"><div class="meta-label">Default Model</div><div class="meta-val"><code>gemini-3.5-flash-lite</code> (+ fallback)</div></div>
+            <div class="meta-item"><div class="meta-label">Εκκίνηση</div><div class="meta-val"><code>streamlit run 06_rag_app.py</code></div></div>
+          </div>
+
+          <h3>Εντολή Εκκίνησης</h3>
+          <div class="code-wrap">
+            <button class="copy-btn">Αντιγραφή</button>
+            <pre><code>streamlit run 06_rag_app.py
+# Εναλλακτικά:
+python -m streamlit run 06_rag_app.py</code></pre>
+          </div>
+
+          <h3>Δυνατότητες Διεπαφής (UI)</h3>
+          <div class="grid-2">
+            <div class="meta-item">
+              <div class="meta-label">Πλαϊνή Μπάρα (Sidebar)</div>
+              <ul>
+                <li><strong>File Uploader:</strong> Ανέβασμα ενός ή πολλών PDFs στον φάκελο <code>documents/</code>.</li>
+                <li><strong>Λίστα PDFs:</strong> Κατάσταση (<code>✅ N chunks</code> ή <code>⏳ Εκκρεμεί</code>), checkbox επιλογής και κουμπί <code>🗑️</code> διαγραφής.</li>
+                <li><strong>🔄 Ενημέρωση / Χτίσιμο Βάσης:</strong> Καλεί <code>sync_database()</code> με ζωντανή μπάρα προόδου + επιλογή <em>Force Rebuild</em>.</li>
+                <li><strong>⚙️ Ρυθμίσεις:</strong> Μοντέλο Gemini, <code>Top-K</code>, <code>Threshold</code>, φίλτρο συγκεκριμένων PDFs και καθαρισμός συνομιλίας.</li>
+              </ul>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Κυρίως Περιοχή (Chat)</div>
+              <ul>
+                <li><strong>Κατάσταση Βάσης:</strong> Δείχνει άμεσα πόσα PDFs και chunks είναι ενεργά στη <code>ChromaDB</code>.</li>
+                <li><strong>Chat Bubbles:</strong> Πλήρης υποστήριξη Markdown, πινάκων, κώδικα και LaTeX.</li>
+                <li><strong>📄 Πηγές:</strong> Αναπτυσσόμενο <code>st.expander</code> κάτω από κάθε απάντηση με αρχείο, σελίδα, ενότητα, ομοιότητα % και αυτούσιο απόσπασμα.</li>
+                <li><strong>Μνήμη Συνομιλίας:</strong> Αυτόματη διατήρηση ιστορικού μέσω <code>st.session_state.messages</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONFIG FILES -->
+      <section id="config-files" data-search="requirements.txt gitignore env RAG.docx dependencies">
+        <h2>4. Εξαρτήσεις &amp; Αρχεία Ρυθμίσεων</h2>
+        <div class="card">
+          <h3><code>requirements.txt</code></h3>
+          <table>
+            <thead><tr><th>Πακέτο</th><th>Χρήση στο έργο</th></tr></thead>
+            <tbody>
+              <tr><td><code>google-genai</code></td><td>Επίσημο SDK της Google για Gemini LLMs και Embeddings (<code>gemini-embedding-001</code>).</td></tr>
+              <tr><td><code>python-dotenv</code></td><td>Ασφαλής φόρτωση του <code>GEMINI_API_KEY</code> από το <code>.env</code>.</td></tr>
+              <tr><td><code>pypdf</code></td><td>Ελαφριά ανάγνωση και γρήγορη επιθεώρηση PDFs.</td></tr>
+              <tr><td><code>pymupdf4llm</code></td><td>Προηγμένη εξαγωγή PDF σε Markdown με διατήρηση δομής, πινάκων και εικόνων.</td></tr>
+              <tr><td><code>chromadb</code></td><td>Τοπική διανυσματική βάση δεδομένων (Vector Database) με μόνιμη αποθήκευση στον δίσκο.</td></tr>
+              <tr><td><code>streamlit</code></td><td>Framework για τη δημιουργία του τοπικού Web UI (<code>06_rag_app.py</code>).</td></tr>
+            </tbody>
+          </table>
+
+          <h3><code>.gitignore</code> &amp; <code>RAG.docx</code></h3>
+          <ul>
+            <li><strong><code>.gitignore</code>:</strong> Προστατεύει το <code>.env</code> (API keys) και εξαιρεί <code>.venv/</code>, <code>__pycache__/</code>, <code>chroma_db/</code>, <code>extracted_images/</code>, <code>chunks.json</code> και <code>image_descriptions_cache.json</code>.</li>
+            <li><strong><code>RAG.docx</code>:</strong> Οργανωμένες σημειώσεις θεωρίας σε 11 κεφάλαια (<code>Bookman Old Style</code>, Heading 1 μέγεθος 12, κυρίως κείμενο 11) που καλύπτουν από τις βασικές αρχές RAG έως Semantic Chunking, API Retry/Caching, Cosine Similarity και Streamlit UI.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TROUBLESHOOTING -->
+      <section id="troubleshooting" data-search="troubleshooting 503 429 error permission executionpolicy streamlit">
+        <h2>5. Αντιμετώπιση Συνηθισμένων Προβλημάτων</h2>
+        <div class="card">
+          <table>
+            <thead><tr><th>Πρόβλημα / Μήνυμα</th><th>Αιτία &amp; Λύση</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>503 UNAVAILABLE</code> ή <code>429 RESOURCE_EXHAUSTED</code></td>
+                <td>Στιγμιαία υπερφόρτωση server ή όριο ρυθμού API. Το <code>rag_engine.py</code> και το <code>05_rag_chat.py</code> εφαρμόζουν αυτόματα <strong>exponential backoff + model fallback</strong> (μετάβαση σε <code>gemini-3.5-flash-lite</code>).</td>
+              </tr>
+              <tr>
+                <td><code>Activate.ps1 cannot be loaded</code></td>
+                <td>Πολιτική εκτέλεσης PowerShell. Τρέξε μία φορά: <code>Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser</code>.</td>
+              </tr>
+              <tr>
+                <td><code>streamlit : The term 'streamlit' is not recognized</code></td>
+                <td>Βεβαιώσου ότι είναι ενεργό το <code>.venv</code> ή τρέξε <code>python -m streamlit run 06_rag_app.py</code>.</td>
+              </tr>
+              <tr>
+                <td><code>PermissionError</code> στο <code>RAG.docx</code></td>
+                <td>Το αρχείο είναι ανοιχτό στο Microsoft Word (κλείδωμα <code>~$RAG.docx</code>). Κλείσε το Word πριν από αυτόματες ενημερώσεις.</td>
+              </tr>
+              <tr>
+                <td>«Δεν βρέθηκαν αρκετά σχετικά αποσπάσματα»</td>
+                <td>Η ερώτηση είναι εκτός περιεχομένου των PDFs ή το <code>Threshold</code> είναι πολύ υψηλό. Δοκίμασε να χαμηλώσεις το κατώφλι (π.χ. σε <code>0.35</code>–<code>0.40</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        <span>RAG Local Project Documentation • Αυτόνομη σελίδα HTML (χωρίς server)</span>
+        <span>Φάκελος: <code>C:\Users\Βασίλης\Desktop\Python\RAG</code></span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // 1. Dark / Light Theme Toggle
+    const themeBtn = document.getElementById("themeToggle");
+    const root = document.documentElement;
+    function applyTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+      try { localStorage.setItem("rag_docs_theme", theme); } catch (_) {}
+    }
+    try {
+      const saved = localStorage.getItem("rag_docs_theme");
+      if (saved === "dark" || saved === "light") applyTheme(saved);
+    } catch (_) {}
+    themeBtn.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    // 2. Copy Buttons
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const code = btn.parentElement.querySelector("pre").innerText;
+        try {
+          await navigator.clipboard.writeText(code);
+          const orig = btn.textContent;
+          btn.textContent = "Αντιγράφηκε ✓";
+          setTimeout(() => { btn.textContent = orig; }, 1500);
+        } catch (_) {
+          btn.textContent = "Σφάλμα";
+        }
+      });
+    });
+
+    // 3. Live Sidebar Search Filter
+    const searchInput = document.getElementById("docSearch");
+    const sections = Array.from(document.querySelectorAll("main section"));
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      sections.forEach((sec) => {
+        if (!q) {
+          sec.classList.remove("hidden-by-search");
+          return;
+        }
+        const hay = (sec.innerText + " " + (sec.dataset.search || "")).toLowerCase();
+        sec.classList.toggle("hidden-by-search", !hay.includes(q));
+      });
+    });
+
+    // 4. Active Nav Highlight on Scroll
+    const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            navLinks.forEach((a) =>
+              a.classList.toggle("active", a.getAttribute("href") === "#" + entry.target.id)
+            );
+          }
+        });
+      },
+      { rootMargin: "-15% 0px -70% 0px" }
+    );
+    sections.forEach((sec) => observer.observe(sec));
+  </script>
+</body>
+</html>
